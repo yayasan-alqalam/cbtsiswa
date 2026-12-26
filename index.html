@@ -45,8 +45,7 @@
           <button id="btnInstallCbtPwa" type="button" onclick="installCbtPwaApp()" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-400 text-emerald-950 font-extrabold items-center gap-1">
             <span>Pasang Aplikasi</span>
           </button>
-          <button type="button" onclick="toggleStuServerBox()" class="underline hover:text-emerald-800">Pengaturan Server</button>
-          <button type="button" onclick="enterStudentDemoMode()" class="underline text-emerald-700 font-bold">Simulasi Demo Ujian</button>
+          <button type="button" onclick="toggleStuServerBox()" class="underline hover:text-emerald-800 ml-auto">Pengaturan Server</button>
         </div>
         <div id="stuServerBox" class="hidden p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
           <label class="block text-[10px] font-bold">URL Web App CBT (/exec)</label>
@@ -244,7 +243,8 @@
       const btn = document.getElementById('btnStuLogin');
       err.classList.add('hidden');
       if (!isGoogleScript && !getStuApiUrl()) {
-        enterStudentDemoMode();
+        err.textContent = 'Server CBT belum terhubung. Klik Pengaturan Server atau isi DEFAULT_CBT_API_URL.';
+        err.classList.remove('hidden');
         return;
       }
       btn.disabled = true; btn.textContent = 'Memeriksa Data...';
