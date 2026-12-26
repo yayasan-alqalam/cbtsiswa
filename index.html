@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#064e3b">
+  <title>CBT Ujian Siswa &bull; Yayasan Islam Al Qalam</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./logo.png">
+  <link rel="icon" type="image/png" href="./logo.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    .no-copy { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .rtl-arab { direction: rtl; text-align: right; font-size: 1.15rem; line-height: 2.0; font-family: 'Amiri', 'Traditional Arabic', serif; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen antialiased">
+
+  <!-- 1. LOGIN SISWA -->
+  <section id="stuLoginScreen" class="min-h-screen bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 flex flex-col justify-center p-4">
+    <div class="w-full max-w-md mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden border border-emerald-200/40">
+      <div class="bg-emerald-950 text-white px-5 py-6 text-center space-y-2">
+        <img src="./logo.png" alt="Logo Al Qalam" onerror="this.style.display='none'" class="w-20 h-20 mx-auto object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)]">
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Ujian Online Anti-Nyontek</div>
+        <h1 class="text-lg font-extrabold tracking-tight">CBT SISWA &bull; AL QALAM</h1>
+        <p class="text-[11px] text-emerald-200/90">Masuk menggunakan NIS / NISN dan Tanggal Lahir</p>
+      </div>
+
+      <form id="stuLoginForm" onsubmit="handleStudentLogin(event)" class="p-5 space-y-3.5 text-xs">
+        <div id="stuLoginErr" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold"></div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">NIS / NISN Siswa</label>
+          <input id="stuNisInput" type="text" required autofocus autocomplete="off" placeholder="Contoh: 262707001" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-emerald-600">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Tanggal Lahir</label>
+          <input id="stuDobInput" type="date" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-2 focus:ring-emerald-600">
+        </div>
+        <button id="btnStuLogin" type="submit" class="w-full py-3 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold shadow-lg text-xs">Masuk ke Ruang Ujian &rarr;</button>
+
+        <div class="pt-1 flex items-center justify-between gap-2 text-[10px] text-slate-500">
+          <button id="btnInstallCbtPwa" type="button" onclick="installCbtPwaApp()" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-400 text-emerald-950 font-extrabold items-center gap-1">
+            <span>Pasang Aplikasi</span>
+          </button>
+          <button type="button" onclick="toggleStuServerBox()" class="underline hover:text-emerald-800">Pengaturan Server</button>
+          <button type="button" onclick="enterStudentDemoMode()" class="underline text-emerald-700 font-bold">Simulasi Demo Ujian</button>
+        </div>
+        <div id="stuServerBox" class="hidden p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <label class="block text-[10px] font-bold">URL Web App CBT (/exec)</label>
+          <div class="flex gap-1.5">
+            <input id="stuApiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 border rounded-lg px-2 py-1 text-[11px] font-mono">
+            <button type="button" onclick="saveStuApiUrl()" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-bold">Simpan</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- 2. DASHBOARD JADWAL & VALIDASI TOKEN POS -->
+  <section id="stuHomeScreen" class="hidden pb-10">
+    <header class="bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 text-white px-4 pt-5 pb-10 rounded-b-3xl shadow-lg">
+      <div class="max-w-lg mx-auto flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <img src="./logo.png" alt="Logo" onerror="this.style.display='none'" class="w-11 h-11 object-contain shrink-0">
+          <div class="min-w-0">
+            <div class="text-[10px] font-bold uppercase text-amber-300">Peserta CBT Terdaftar</div>
+            <h2 id="stuHdrName" class="text-sm font-extrabold truncate">-</h2>
+            <div id="stuHdrSub" class="text-[11px] text-emerald-100 truncate">-</div>
+          </div>
+        </div>
+        <button type="button" onclick="logoutStudent()" class="px-3 py-1.5 rounded-xl bg-rose-700/80 hover:bg-rose-700 text-[11px] font-bold shrink-0">Keluar</button>
+      </div>
+    </header>
+
+    <main class="max-w-lg mx-auto px-3 -mt-6 space-y-3 text-xs">
+      <!-- POS Status Banner -->
+      <div id="stuPosStatusCard" class="bg-white rounded-2xl p-4 shadow-md border border-slate-200"></div>
+
+      <!-- List Exams -->
+      <div class="space-y-2.5">
+        <div class="font-extrabold text-slate-800 px-1">Daftar Jadwal Ujian Tersedia</div>
+        <div id="stuExamListWrap" class="space-y-2.5"></div>
+      </div>
+    </main>
+  </section>
+
+  <!-- 3. RUANG UJIAN ANTI-NYONTEK -->
+  <section id="stuExamScreen" class="hidden min-h-screen flex flex-col bg-slate-100 no-copy">
+    <header class="bg-emerald-950 text-white px-3.5 py-2.5 flex items-center justify-between gap-2 sticky top-0 z-30 shadow">
+      <div class="min-w-0">
+        <div id="runExamTitle" class="text-xs font-extrabold truncate">-</div>
+        <div id="runWarnBadge" class="text-[10px] text-emerald-200 font-bold">Pelanggaran: 0 / 2</div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <div id="runTimerBadge" class="px-2.5 py-1 rounded-xl bg-amber-400 text-emerald-950 font-mono font-extrabold text-xs">00:00</div>
+        <button type="button" onclick="toggleQuestionDrawer()" class="px-2.5 py-1 rounded-xl bg-emerald-800 border border-emerald-700 text-[11px] font-bold">No. Soal</button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-2xl w-full mx-auto p-3.5 pb-24 space-y-3">
+      <div id="stuQuestionCard" class="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3.5"></div>
+    </main>
+
+    <footer class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 px-3 py-2.5 z-30">
+      <div class="max-w-2xl mx-auto flex items-center justify-between gap-2 text-xs">
+        <button type="button" id="btnPrevSoal" onclick="navSoal(-1)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold bg-slate-50 disabled:opacity-40">&larr; Sebelumnya</button>
+        <button type="button" id="btnRaguSoal" onclick="toggleRaguCurrent()" class="px-3 py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 font-bold">Ragu-Ragu</button>
+        <button type="button" id="btnNextSoal" onclick="navSoal(1)" class="px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold">Berikutnya &rarr;</button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- 4. HALAMAN SELESAI -->
+  <section id="stuFinishScreen" class="hidden min-h-screen bg-gradient-to-br from-emerald-950 to-teal-900 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl p-6 text-center space-y-3 shadow-2xl text-xs">
+      <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center mx-auto font-extrabold text-2xl">&#10003;</div>
+      <h2 class="text-lg font-extrabold text-slate-900">Ujian Telah Diselesaikan</h2>
+      <div id="stuFinishDetails" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-slate-700 space-y-1"></div>
+      <button type="button" onclick="backToStudentHome()" class="w-full py-3 rounded-2xl bg-emerald-800 text-white font-extrabold">Kembali ke Jadwal Ujian</button>
+    </div>
+  </section>
+
+  <!-- DRAWER NOMOR SOAL -->
+  <div id="stuDrawerModal" class="hidden fixed inset-0 z-40 bg-slate-900/60 flex items-end sm:items-center justify-center p-3">
+    <div class="bg-white w-full max-w-md rounded-3xl p-4 space-y-3 text-xs max-h-[80vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b pb-2">
+        <span class="font-extrabold text-sm">Navigasi Nomor Soal</span>
+        <button type="button" onclick="toggleQuestionDrawer()" class="px-2 py-1 rounded bg-slate-100 font-bold">Tutup</button>
+      </div>
+      <div id="stuDrawerGrid" class="grid grid-cols-5 gap-2"></div>
+      <button type="button" onclick="confirmSubmitStudentExam()" class="w-full py-3 rounded-2xl bg-rose-700 hover:bg-rose-800 text-white font-extrabold">Selesaikan &amp; Kumpulkan Jawaban</button>
+    </div>
+  </div>
+
+  <!-- MODAL WARNING PELANGGARAN (BELUM MELEBIHI BATAS) -->
+  <div id="warnOverlayModal" class="hidden fixed inset-0 z-50 bg-amber-950/90 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 text-center space-y-3 shadow-2xl border-4 border-amber-400 text-xs">
+      <div class="text-3xl font-extrabold text-amber-600">! PERINGATAN !</div>
+      <div id="warnModalMsg" class="font-bold text-slate-800 leading-relaxed"></div>
+      <button type="button" onclick="dismissWarnAndReenterFullscreen()" class="w-full py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold">Saya Mengerti &amp; Kembali ke Fullscreen</button>
+    </div>
+  </div>
+
+  <!-- MODAL TERKUNCI PELANGGARAN (MELEBIHI BATAS -> BUTUH TOKEN PENGAWAS) -->
+  <div id="lockOverlayModal" class="hidden fixed inset-0 z-50 bg-rose-950/95 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 text-center space-y-3 shadow-2xl border-4 border-rose-500 text-xs">
+      <div class="px-3 py-1 rounded-full bg-rose-100 text-rose-800 font-extrabold inline-block">AKSES UJIAN TERKUNCI</div>
+      <h3 class="text-base font-extrabold text-rose-900">Melebihi Batas Pelanggaran</h3>
+      <p id="lockModalDesc" class="text-slate-600 leading-relaxed">Anda terdeteksi keluar layar/tab melebihi batas maksimal warning. Jawaban sebelumnya tetap aman tersimpan. Silakan lapor ke Pengawas untuk mendapatkan <strong>Kode Buka Blokir</strong>.</p>
+      <input id="stuUnlockCodeInput" type="text" inputmode="numeric" placeholder="Masukkan 6 digit kode pengawas" class="w-full border-2 border-rose-300 rounded-xl px-3 py-2.5 text-center font-mono text-base font-extrabold tracking-widest">
+      <div id="stuUnlockErr" class="hidden text-rose-700 font-bold"></div>
+      <button type="button" id="btnUnlockSession" onclick="submitUnlockCode()" class="w-full py-3 rounded-2xl bg-rose-700 hover:bg-rose-800 text-white font-extrabold">Buka Blokir &amp; Lanjutkan</button>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_CBT_API_URL = '';
+    const STORAGE_CBT_API = 'ALQALAM_CBT_API_URL_V1';
+    const isGoogleScript = typeof google !== 'undefined' && google.script && google.script.run;
+
+    let stuState = {
+      student: null,
+      posStatus: null,
+      exams: [],
+      activeExam: null,
+      activeSession: null,
+      questions: [],
+      currentIdx: 0,
+      answers: {},
+      raguMap: {},
+      violationCount: 0,
+      violationLogs: [],
+      locked: false,
+      running: false,
+      expiresAtMs: 0,
+      baselineWidth: window.innerWidth,
+      lastViolationAt: 0,
+      graceUntilMs: 0,
+      demoMode: false
+    };
+
+    let timerHandle = null;
+    let autoSyncHandle = null;
+    let deferredPwa = null;
+
+    function escHtml(s) {
+      return String(s === undefined || s === null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function formatRp(n) {
+      return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
+    }
+
+    function getStuApiUrl() {
+      try {
+        const s = localStorage.getItem(STORAGE_CBT_API);
+        if (s && /^https?:\/\//i.test(s.trim())) return s.trim();
+      } catch (e) {}
+      return DEFAULT_CBT_API_URL;
+    }
+
+    function toggleStuServerBox() {
+      const b = document.getElementById('stuServerBox');
+      b?.classList.toggle('hidden');
+      const inp = document.getElementById('stuApiUrlInput');
+      if (inp) inp.value = getStuApiUrl();
+    }
+
+    function saveStuApiUrl() {
+      const v = document.getElementById('stuApiUrlInput').value.trim();
+      try { localStorage.setItem(STORAGE_CBT_API, v); } catch (e) {}
+      alert('URL Web App CBT disimpan.');
+      document.getElementById('stuServerBox').classList.add('hidden');
+    }
+
+    async function callStuApi(fn, args) {
+      if (isGoogleScript) {
+        return new Promise((resolve, reject) => {
+          google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...(args || []));
+        });
+      }
+      const url = getStuApiUrl();
+      if (!url) throw new Error('URL Server CBT belum diatur.');
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ fn, args: args || [] })
+      });
+      const json = await resp.json();
+      if (json && json.success === false && json.error) throw new Error(json.error);
+      return json;
+    }
+
+    async function handleStudentLogin(e) {
+      e.preventDefault();
+      const nis = document.getElementById('stuNisInput').value.trim();
+      const dob = document.getElementById('stuDobInput').value.trim();
+      const err = document.getElementById('stuLoginErr');
+      const btn = document.getElementById('btnStuLogin');
+      err.classList.add('hidden');
+      if (!isGoogleScript && !getStuApiUrl()) {
+        enterStudentDemoMode();
+        return;
+      }
+      btn.disabled = true; btn.textContent = 'Memeriksa Data...';
+      try {
+        const res = await callStuApi('loginCbtSiswa', [nis, dob]);
+        if (!res || !res.success) throw new Error((res && res.error) || 'Login siswa gagal.');
+        stuState.demoMode = false;
+        stuState.student = res.student;
+        stuState.posStatus = res.posStatus;
+        stuState.exams = res.exams || [];
+        showStudentHome();
+      } catch (ex) {
+        err.textContent = ex && ex.message ? ex.message : String(ex);
+        err.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Masuk ke Ruang Ujian →';
+      }
+    }
+
+    function enterStudentDemoMode(posBlockedDemo) {
+      stuState.demoMode = true;
+      stuState.student = { ID_Siswa: 'SIS-SMP-01', NIS: '262707001', Nama_Lengkap: 'Zaid Abdurrahman (Demo)', Unit_Sekolah: 'SMPIT Al Qalam', Tingkat_Kelas: 'Kelas 7', Rombel: '7A' };
+      stuState.posStatus = posBlockedDemo
+        ? { ok: true, eligible: false, totalDue: 950000, overdueItems: [{ Nama_Tagihan: 'SPP Desember 2026', Sisa_Piutang: 950000 }] }
+        : { ok: true, eligible: true, totalDue: 0, overdueItems: [] };
+      stuState.exams = [
+        {
+          ID_Ujian: 'CBT-DEMO-01', Judul_Ujian: 'PTS Ganjil Matematika Kelas 7', Jenis_Ujian: 'PTS', Mapel: 'Matematika',
+          Guru_Nama: 'Ustadz Ahmad', Durasi_Menit: 60, Jumlah_Soal: 3, Status_Ujian: 'Aktif', Tampilkan_Nilai: 'Ya',
+          Wajib_Cek_POS: 'Ya', Maks_Toleransi_Warning: 2, tokenEligible: !posBlockedDemo, sessionStatus: 'Belum Mulai',
+          Instruksi: 'Mulai dengan Basmalah. Jangan keluar dari layar ujian.'
+        }
+      ];
+      showStudentHome();
+    }
+
+    function showStudentHome() {
+      document.getElementById('stuLoginScreen').classList.add('hidden');
+      document.getElementById('stuExamScreen').classList.add('hidden');
+      document.getElementById('stuFinishScreen').classList.add('hidden');
+      document.getElementById('stuHomeScreen').classList.remove('hidden');
+
+      const st = stuState.student || {};
+      document.getElementById('stuHdrName').textContent = st.Nama_Lengkap || '-';
+      document.getElementById('stuHdrSub').textContent = `NIS ${st.NIS} • ${st.Unit_Sekolah} (${st.Tingkat_Kelas} ${st.Rombel || ''})`;
+
+      const pos = stuState.posStatus || { eligible: true, totalDue: 0, overdueItems: [] };
+      const posCard = document.getElementById('stuPosStatusCard');
+      posCard.innerHTML = pos.eligible
+        ? `<div class="flex items-center justify-between gap-2"><div class="font-extrabold text-emerald-800">Status Administrasi POS: Terpenuhi</div><span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">LAYAK TOKEN</span></div><div class="text-[11px] text-slate-600 mt-1">Tagihan jatuh tempo lunas. Anda berhak memasukkan Token Ujian dari Pengawas.</div>`
+        : `<div class="font-extrabold text-rose-700">Status POS: Tertahan Tunggakan (${formatRp(pos.totalDue)})</div><div class="text-[11px] text-rose-800 mt-1">Ujian PTS/PAS mensyaratkan pelunasan tagihan jatuh tempo atau Dispensasi dari Keuangan/Kepala Sekolah sebelum token dapat digunakan.</div>`;
+
+      const wrap = document.getElementById('stuExamListWrap');
+      wrap.innerHTML = stuState.exams.length ? stuState.exams.map(ex => {
+        const done = ex.sessionStatus === 'Selesai';
+        const blockedPos = !ex.tokenEligible && !done;
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="font-extrabold text-sm text-slate-900">${escHtml(ex.Judul_Ujian)}</div>
+                <div class="text-[11px] text-slate-500">${escHtml(ex.Jenis_Ujian)} &bull; ${escHtml(ex.Mapel)} &bull; ${ex.Jumlah_Soal} Soal &bull; ${ex.Durasi_Menit} Menit</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${done ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${done ? 'Selesai' : escHtml(ex.Status_Ujian)}</span>
+            </div>
+            <div class="text-[10.5px] text-slate-600 bg-slate-50 p-2 rounded-xl border border-slate-100">
+              Batas Warning Pindah Tab: <strong>${ex.Maks_Toleransi_Warning}x</strong> (Pelanggaran ke-${Number(ex.Maks_Toleransi_Warning || 0) + 1} otomatis terkunci)
+              ${ex.hasDispensasi ? ' &bull; <span class="text-indigo-700 font-bold">Dispensasi Aktif</span>' : ''}
+            </div>
+            ${done
+              ? `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold">Sudah dikumpulkan.${ex.Nilai_Akhir !== null ? ` Nilai Anda: <strong>${ex.Nilai_Akhir}</strong>` : ''}</div>`
+              : (blockedPos
+                  ? `<div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold">Token tidak dibuka: selesaikan syarat administrasi POS atau minta Dispensasi ke Keuangan/TU.</div>`
+                  : `<div class="flex gap-2">
+                      <input id="tok-${escHtml(ex.ID_Ujian)}" type="text" placeholder="Masukkan Token (mis. AQ7890)" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 font-mono font-extrabold uppercase">
+                      <button type="button" onclick="startSelectedExam('${escHtml(ex.ID_Ujian)}')" class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold">Mulai Ujian</button>
+                    </div>`)}
+          </div>
+        `;
+      }).join('') : `<div class="bg-white rounded-2xl p-6 text-center text-slate-400 border">Belum ada jadwal ujian aktif untuk kelas Anda.</div>`;
+    }
+
+    function logoutStudent() {
+      stuState.student = null;
+      document.getElementById('stuHomeScreen').classList.add('hidden');
+      document.getElementById('stuLoginScreen').classList.remove('hidden');
+    }
+
+    async function startSelectedExam(idUjian) {
+      const tokInp = document.getElementById('tok-' + idUjian);
+      const tokenVal = tokInp ? tokInp.value.trim().toUpperCase() : '';
+      let pkg;
+      if (stuState.demoMode || (!isGoogleScript && !getStuApiUrl())) {
+        if (tokenVal && tokenVal !== 'AQ7890') { alert('Token Demo: AQ7890'); return; }
+        pkg = {
+          success: true,
+          serverNowMs: Date.now(),
+          exam: stuState.exams.find(e => e.ID_Ujian === idUjian),
+          session: { ID_Sesi: 'SES-DEMO-1', Status_Sesi: 'Mengerjakan', Expires_At: String(Date.now() + 60 * 60000), Jawaban_JSON: '{}', Violation_Count: 0, Violation_Log_JSON: '[]' },
+          questions: [
+            { ID_Soal: 'Q1', Tipe_Soal: 'PG', Pertanyaan: 'Hasil dari 12 x (-4) + 18 adalah...', Mode_Arab: 'Tidak', opsi: [{ idx: 0, label: '-30' }, { idx: 1, label: '30' }, { idx: 2, label: '-66' }, { idx: 3, label: '66' }] },
+            { ID_Soal: 'Q2', Tipe_Soal: 'BENAR_SALAH', Pertanyaan: 'Bilangan prima terkecil adalah 2.', Mode_Arab: 'Tidak', opsi: [{ idx: 0, label: 'Benar' }, { idx: 1, label: 'Salah' }] },
+            { ID_Soal: 'Q3', Tipe_Soal: 'URAIAN', Pertanyaan: 'Tuliskan 2 contoh penerapan kejujuran saat ujian!', Mode_Arab: 'Tidak', opsi: [] }
+          ]
+        };
+      } else {
+        if (!tokenVal) { alert('Masukkan Token Ujian dari Guru/Pengawas terlebih dahulu.'); return; }
+        try {
+          pkg = await callStuApi('requestCbtTokenAndStart', [{ ID_Ujian: idUjian, ID_Siswa: stuState.student.ID_Siswa, student: stuState.student, Token_Input: tokenVal }]);
+        } catch (err) {
+          alert(err && err.message ? err.message : String(err));
+          return;
+        }
+      }
+
+      stuState.activeExam = pkg.exam;
+      stuState.activeSession = pkg.session;
+      stuState.questions = pkg.questions || [];
+      stuState.currentIdx = 0;
+      stuState.violationCount = Number(pkg.session.Violation_Count || 0);
+      try { stuState.violationLogs = JSON.parse(pkg.session.Violation_Log_JSON || '[]'); } catch (e) { stuState.violationLogs = []; }
+      try { stuState.answers = JSON.parse(pkg.session.Jawaban_JSON || '{}'); } catch (e) { stuState.answers = {}; }
+      try {
+        const localSaved = localStorage.getItem('ALQALAM_CBT_ANS_' + pkg.session.ID_Sesi);
+        if (localSaved) stuState.answers = { ...stuState.answers, ...JSON.parse(localSaved) };
+      } catch (e) {}
+
+      const offsetMs = (Number(pkg.serverNowMs) || Date.now()) - Date.now();
+      stuState.expiresAtMs = (Number(pkg.session.Expires_At) || (Date.now() + 3600000)) - offsetMs;
+      stuState.baselineWidth = window.innerWidth;
+      stuState.graceUntilMs = Date.now() + 3500;
+      stuState.running = true;
+      stuState.locked = pkg.session.Status_Sesi === 'Terkunci';
+
+      document.getElementById('stuHomeScreen').classList.add('hidden');
+      document.getElementById('stuExamScreen').classList.remove('hidden');
+      document.getElementById('runExamTitle').textContent = stuState.activeExam.Judul_Ujian;
+      updateWarnBadgeUi();
+      renderCurrentQuestion();
+      startExamCountdownAndSync();
+      requestExamFullscreenSafe();
+
+      if (stuState.locked) {
+        document.getElementById('lockOverlayModal').classList.remove('hidden');
+      }
+    }
+
+    function requestExamFullscreenSafe() {
+      try {
+        const el = document.documentElement;
+        if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().catch(() => {});
+      } catch (e) {}
+      try { navigator.wakeLock?.request('screen').catch(() => {}); } catch (e) {}
+    }
+
+    function updateWarnBadgeUi() {
+      const maxW = Number(stuState.activeExam?.Maks_Toleransi_Warning ?? 2);
+      const badge = document.getElementById('runWarnBadge');
+      if (badge) {
+        badge.textContent = `Pelanggaran: ${stuState.violationCount} / Maks Warning ${maxW}`;
+        badge.className = `text-[10px] font-bold ${stuState.violationCount > 0 ? 'text-amber-300' : 'text-emerald-200'}`;
+      }
+    }
+
+    function renderCurrentQuestion() {
+      const q = stuState.questions[stuState.currentIdx];
+      const card = document.getElementById('stuQuestionCard');
+      if (!q || !card) return;
+      const isArab = q.Mode_Arab === 'Ya';
+      const curAns = stuState.answers[q.ID_Soal];
+
+      let ansHtml = '';
+      if (q.Tipe_Soal === 'PG' || q.Tipe_Soal === 'BENAR_SALAH') {
+        ansHtml = `<div class="space-y-2">${(q.opsi || []).map((o, pos) => {
+          const picked = String(curAns) === String(o.idx);
+          return `<label class="flex items-center gap-3 p-3 rounded-2xl border cursor-pointer transition ${picked ? 'bg-emerald-50 border-emerald-600 font-bold text-emerald-950' : 'bg-white border-slate-200 hover:bg-slate-50'}">
+            <input type="radio" name="stuAns-${escHtml(q.ID_Soal)}" ${picked ? 'checked' : ''} onchange="setStudentAnswer('${escHtml(q.ID_Soal)}','${o.idx}')" class="w-4 h-4 text-emerald-700">
+            <span class="font-mono font-bold text-slate-400">${String.fromCharCode(65 + pos)}.</span>
+            <span class="${isArab ? 'rtl-arab flex-1' : 'flex-1'}">${escHtml(o.label)}</span>
+          </label>`;
+        }).join('')}</div>`;
+      } else if (q.Tipe_Soal === 'PG_KOMPLEKS') {
+        const pickedSet = new Set(Array.isArray(curAns) ? curAns.map(String) : String(curAns || '').split(',').filter(Boolean));
+        ansHtml = `<div class="space-y-2"><div class="text-[11px] font-bold text-slate-500">Pilih lebih dari satu jawaban benar:</div>${(q.opsi || []).map((o, pos) => {
+          const chk = pickedSet.has(String(o.idx));
+          return `<label class="flex items-center gap-3 p-3 rounded-2xl border cursor-pointer ${chk ? 'bg-emerald-50 border-emerald-600 font-bold' : 'border-slate-200'}">
+            <input type="checkbox" ${chk ? 'checked' : ''} onchange="toggleComplexStudentAns('${escHtml(q.ID_Soal)}','${o.idx}',this.checked)" class="w-4 h-4 rounded text-emerald-700">
+            <span>${escHtml(o.label)}</span>
+          </label>`;
+        }).join('')}</div>`;
+      } else if (q.Tipe_Soal === 'ISIAN') {
+        ansHtml = `<input type="text" value="${escHtml(curAns || '')}" oninput="setStudentAnswer('${escHtml(q.ID_Soal)}', this.value)" placeholder="Ketik jawaban singkat Anda..." class="w-full border-2 border-slate-300 rounded-2xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:border-emerald-700">`;
+      } else {
+        ansHtml = `<textarea rows="5" oninput="setStudentAnswer('${escHtml(q.ID_Soal)}', this.value)" placeholder="Tulis jawaban uraian Anda dengan jelas..." class="w-full border-2 border-slate-300 rounded-2xl p-3 text-sm focus:outline-none focus:border-emerald-700">${escHtml(curAns || '')}</textarea>`;
+      }
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-800 text-white font-extrabold">Soal ${stuState.currentIdx + 1} / ${stuState.questions.length}</span>
+          <span class="font-bold text-slate-500">${escHtml(q.Tipe_Soal)}</span>
+        </div>
+        <div class="text-sm font-semibold text-slate-900 leading-relaxed ${isArab ? 'rtl-arab' : ''}">${escHtml(q.Pertanyaan)}</div>
+        ${q.Gambar_Url ? `<img src="${escHtml(q.Gambar_Url)}" class="w-full max-h-64 object-contain rounded-2xl border bg-slate-50">` : ''}
+        ${ansHtml}
+      `;
+
+      document.getElementById('btnPrevSoal').disabled = stuState.currentIdx <= 0;
+      const isLast = stuState.currentIdx >= stuState.questions.length - 1;
+      const nextBtn = document.getElementById('btnNextSoal');
+      if (isLast) {
+        nextBtn.textContent = 'Kumpulkan Ujian ✓';
+        nextBtn.onclick = confirmSubmitStudentExam;
+      } else {
+        nextBtn.textContent = 'Berikutnya →';
+        nextBtn.onclick = () => navSoal(1);
+      }
+    }
+
+    function persistLocalAns_() {
+      try { localStorage.setItem('ALQALAM_CBT_ANS_' + stuState.activeSession.ID_Sesi, JSON.stringify(stuState.answers)); } catch (e) {}
+    }
+
+    function setStudentAnswer(qid, val) {
+      stuState.answers[qid] = val;
+      persistLocalAns_();
+      if (stuState.questions[stuState.currentIdx]?.Tipe_Soal === 'PG' || stuState.questions[stuState.currentIdx]?.Tipe_Soal === 'BENAR_SALAH') {
+        renderCurrentQuestion();
+      }
+    }
+
+    function toggleComplexStudentAns(qid, val, checked) {
+      const set = new Set(Array.isArray(stuState.answers[qid]) ? stuState.answers[qid].map(String) : String(stuState.answers[qid] || '').split(',').filter(Boolean));
+      if (checked) set.add(String(val));
+      else set.delete(String(val));
+      stuState.answers[qid] = Array.from(set).join(',');
+      persistLocalAns_();
+      renderCurrentQuestion();
+    }
+
+    function toggleRaguCurrent() {
+      const q = stuState.questions[stuState.currentIdx];
+      if (!q) return;
+      stuState.raguMap[q.ID_Soal] = !stuState.raguMap[q.ID_Soal];
+      document.getElementById('btnRaguSoal').textContent = stuState.raguMap[q.ID_Soal] ? '✓ Ragu-Ragu' : 'Ragu-Ragu';
+    }
+
+    function navSoal(delta) {
+      const ni = stuState.currentIdx + delta;
+      if (ni < 0 || ni >= stuState.questions.length) return;
+      stuState.currentIdx = ni;
+      renderCurrentQuestion();
+    }
+
+    function toggleQuestionDrawer() {
+      const mod = document.getElementById('stuDrawerModal');
+      const hidden = mod.classList.toggle('hidden');
+      if (!hidden) {
+        document.getElementById('stuDrawerGrid').innerHTML = stuState.questions.map((q, i) => {
+          const answered = stuState.answers[q.ID_Soal] !== undefined && stuState.answers[q.ID_Soal] !== '';
+          const ragu = !!stuState.raguMap[q.ID_Soal];
+          const cls = i === stuState.currentIdx ? 'ring-2 ring-emerald-700 bg-emerald-100 text-emerald-950' : (ragu ? 'bg-amber-400 text-slate-950' : (answered ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'));
+          return `<button type="button" onclick="stuState.currentIdx=${i};toggleQuestionDrawer();renderCurrentQuestion()" class="py-2 rounded-xl font-extrabold ${cls}">${i + 1}</button>`;
+        }).join('');
+      }
+    }
+
+    /* ================= ANTI-CHEAT DETECTOR & LOCK ================= */
+
+    function playWarningBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth'; osc.frequency.value = 640;
+        osc.connect(ctx.destination); osc.start();
+        setTimeout(() => { try { osc.stop(); ctx.close(); } catch (e) {} }, 250);
+      } catch (e) {}
+    }
+
+    function registerCheatViolation(reason) {
+      if (!stuState.running || stuState.locked) return;
+      const now = Date.now();
+      if (now < stuState.graceUntilMs) return;
+      if (now - stuState.lastViolationAt < 2500) return;
+      stuState.lastViolationAt = now;
+
+      stuState.violationCount += 1;
+      stuState.violationLogs.push({ at: new Date().toISOString(), reason });
+      updateWarnBadgeUi();
+      playWarningBeep();
+
+      const maxWarn = Number(stuState.activeExam?.Maks_Toleransi_Warning ?? 2);
+      if (stuState.violationCount > maxWarn) {
+        stuState.locked = true;
+        document.getElementById('warnOverlayModal').classList.add('hidden');
+        document.getElementById('lockOverlayModal').classList.remove('hidden');
+        syncSessionToServer(true);
+      } else {
+        document.getElementById('warnModalMsg').innerHTML = `Terdeteksi <strong>${escHtml(reason)}</strong>.<br>Pelanggaran ke-<strong>${stuState.violationCount}</strong> dari batas maksimal warning <strong>${maxWarn}</strong>.<br>Jika melebihi batas, ujian langsung dikunci otomatis!`;
+        document.getElementById('warnOverlayModal').classList.remove('hidden');
+        syncSessionToServer(false);
+      }
+    }
+
+    function dismissWarnAndReenterFullscreen() {
+      document.getElementById('warnOverlayModal').classList.add('hidden');
+      stuState.graceUntilMs = Date.now() + 2000;
+      requestExamFullscreenSafe();
+    }
+
+    async function submitUnlockCode() {
+      const code = document.getElementById('stuUnlockCodeInput').value.trim();
+      const err = document.getElementById('stuUnlockErr');
+      if (!code) return;
+      err.classList.add('hidden');
+      try {
+        if (!stuState.demoMode && (isGoogleScript || getStuApiUrl())) {
+          await callStuApi('unlockCbtStudentWithCode', [stuState.activeSession.ID_Sesi, code]);
+        }
+        stuState.locked = false;
+        stuState.graceUntilMs = Date.now() + 3000;
+        document.getElementById('stuUnlockCodeInput').value = '';
+        document.getElementById('lockOverlayModal').classList.add('hidden');
+        requestExamFullscreenSafe();
+      } catch (e) {
+        err.textContent = e && e.message ? e.message : String(e);
+        err.classList.remove('hidden');
+      }
+    }
+
+    async function syncSessionToServer(forceLock) {
+      if (stuState.demoMode || (!isGoogleScript && !getStuApiUrl()) || !stuState.activeSession) return;
+      const answeredCount = Object.keys(stuState.answers).filter(k => stuState.answers[k] !== '').length;
+      try {
+        await callStuApi('syncCbtStudentSession', [{
+          ID_Sesi: stuState.activeSession.ID_Sesi,
+          Jawaban_JSON: JSON.stringify(stuState.answers),
+          Current_Progress: String(answeredCount),
+          Violation_Count: stuState.violationCount,
+          Violation_Log_JSON: JSON.stringify(stuState.violationLogs),
+          Status_Sesi: forceLock ? 'Terkunci' : 'Mengerjakan'
+        }]);
+      } catch (e) {}
+    }
+
+    function startExamCountdownAndSync() {
+      clearInterval(timerHandle); clearInterval(autoSyncHandle);
+      timerHandle = setInterval(() => {
+        if (!stuState.running) return;
+        const remSec = Math.max(0, Math.floor((stuState.expiresAtMs - Date.now()) / 1000));
+        const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
+        const ss = String(remSec % 60).padStart(2, '0');
+        const badge = document.getElementById('runTimerBadge');
+        if (badge) badge.textContent = `${mm}:${ss}`;
+        if (remSec <= 0) {
+          clearInterval(timerHandle);
+          submitExamNow(true);
+        }
+      }, 1000);
+      autoSyncHandle = setInterval(() => { if (stuState.running) syncSessionToServer(false); }, 45000);
+    }
+
+    function confirmSubmitStudentExam() {
+      const answeredCount = Object.keys(stuState.answers).filter(k => stuState.answers[k] !== '').length;
+      if (!confirm(`Anda sudah menjawab ${answeredCount} dari ${stuState.questions.length} soal.\nKumpulkan ujian sekarang?`)) return;
+      submitExamNow(false);
+    }
+
+    async function submitExamNow(isAutoTimeout) {
+      stuState.running = false;
+      clearInterval(timerHandle); clearInterval(autoSyncHandle);
+      document.getElementById('stuDrawerModal').classList.add('hidden');
+      let res = { showScore: true, Nilai_Akhir: 85, hasEssay: false };
+      if (!stuState.demoMode && (isGoogleScript || getStuApiUrl())) {
+        try {
+          res = await callStuApi('submitCbtStudentExam', [{
+            ID_Sesi: stuState.activeSession.ID_Sesi,
+            Jawaban_JSON: JSON.stringify(stuState.answers),
+            Violation_Count: stuState.violationCount,
+            Violation_Log_JSON: JSON.stringify(stuState.violationLogs)
+          }]);
+        } catch (err) {
+          alert('Gagal mengirim ke server, coba tekan tombol ulang: ' + (err.message || err));
+          stuState.running = true;
+          return;
+        }
+      }
+      try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {}
+      document.getElementById('stuExamScreen').classList.add('hidden');
+      document.getElementById('stuFinishScreen').classList.remove('hidden');
+      document.getElementById('stuFinishDetails').innerHTML = `
+        <div><strong>${escHtml(stuState.student?.Nama_Lengkap)}</strong> (${escHtml(stuState.student?.NIS)})</div>
+        <div>Ujian: <strong>${escHtml(stuState.activeExam?.Judul_Ujian)}</strong></div>
+        <div>Pelanggaran tercatat: <strong>${stuState.violationCount}x</strong>${isAutoTimeout ? ' (Waktu Habis Otomatis)' : ''}</div>
+        ${res.showScore && res.Nilai_Akhir !== null ? `<div class="text-base font-extrabold text-emerald-800 pt-1">Nilai Otomatis: ${res.Nilai_Akhir}${res.hasEssay ? ' (Belum termasuk skor esai guru)' : ''}</div>` : `<div class="text-slate-500 pt-1">Hasil nilai menunggu pengumuman dari guru mapel.</div>`}
+      `;
+    }
+
+    function backToStudentHome() {
+      if (stuState.demoMode) enterStudentDemoMode(false);
+      else showStudentHome();
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) registerCheatViolation('Berpindah tab atau keluar aplikasi');
+    });
+    window.addEventListener('blur', () => {
+      registerCheatViolation('Kehilangan fokus layar ujian');
+    });
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && stuState.running) registerCheatViolation('Keluar dari mode Fullscreen');
+    });
+    window.addEventListener('resize', () => {
+      if (stuState.running && stuState.baselineWidth && window.innerWidth < stuState.baselineWidth * 0.65) {
+        registerCheatViolation('Deteksi Split-Screen / resize layar');
+      }
+    });
+    ['contextmenu', 'copy', 'cut', 'paste'].forEach(evName => {
+      document.addEventListener(evName, ev => {
+        if (stuState.running) { ev.preventDefault(); }
+      });
+    });
+
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredPwa = e;
+      const b = document.getElementById('btnInstallCbtPwa');
+      if (b) { b.classList.remove('hidden'); b.classList.add('inline-flex'); }
+    });
+    async function installCbtPwaApp() {
+      if (!deferredPwa) return;
+      deferredPwa.prompt();
+      try { await deferredPwa.userChoice; } catch (e) {}
+      deferredPwa = null;
+      document.getElementById('btnInstallCbtPwa')?.classList.add('hidden');
+    }
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+  </script>
+</body>
+</html>
